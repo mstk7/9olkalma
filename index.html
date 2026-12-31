@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9olkalma</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#0d1b24;--panel:#152936;--line:#24404f;--fg:#eef5f4;--mute:#93acb4;--gold:#f2b84b;--red:#d9534a;--blue:#2f83c5;--card:#f3e9d2;--ink:#1b2a30;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,system-ui,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#1b4050,var(--bg)) var(--bg);background-attachment:fixed;color:var(--fg);min-height:100vh}
+.wrap{max-width:1080px;margin:auto;padding:12px 16px 80px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.logo{font-size:1.7rem;font-weight:800;letter-spacing:.02em}
+.logo span{color:var(--gold)}
+input,select,button{font:inherit;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#0f222d;color:var(--fg);min-width:0}
+button{cursor:pointer;background:#24485a;font-weight:600;transition:transform .15s,filter .15s,opacity .2s}
+button:hover:not(:disabled){filter:brightness(1.15);transform:translateY(-1px)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.primary{background:var(--gold);border-color:var(--gold);color:#2a1d00}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1}
+#home{max-width:420px;margin:24px auto}
+#home .row{margin-top:10px}
+#home label{color:var(--mute);font-size:.85rem;width:100%}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.team{border-radius:16px;padding:10px;background:linear-gradient(160deg,var(--c),#152936 130%);min-width:0}
+.team.red{--c:var(--red)}.team.blue{--c:var(--blue)}
+.team h3{display:flex;justify-content:space-between;font-size:1rem}
+.team b.num{font-size:1.5rem;line-height:1}
+.team ul{list-style:none;font-size:.85rem;margin:6px 0;min-height:1.4em;overflow-wrap:anywhere}
+.team button{background:#0004;border-color:#fff3;padding:4px 10px;font-size:.8rem}
+.turn{text-align:center;font-weight:800;border-radius:14px;padding:10px;margin-bottom:10px;background:var(--c,#24485a)}
+.turn.red{--c:var(--red)}.turn.blue{--c:var(--blue)}
+.turn a{color:#fff;font-weight:400;font-size:.8rem}
+#board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.card{aspect-ratio:5/4;padding:3px;background:var(--card);color:var(--ink);border:0;border-bottom:4px solid #c9b98f;font-weight:800;font-size:clamp(.72rem,2.9vw,1.05rem);line-height:1.2;overflow-wrap:anywhere;overflow:hidden}
+.card:disabled{opacity:1}
+.card.long{font-size:clamp(.62rem,2.3vw,.9rem)}
+.k-red{background:#f6c9c3;border-bottom-color:var(--red);box-shadow:inset 0 0 0 3px var(--red)}
+.k-blue{background:#c4e0f5;border-bottom-color:var(--blue);box-shadow:inset 0 0 0 3px var(--blue)}
+.k-neutral{background:#ddd5c2}
+.k-black{background:#777;box-shadow:inset 0 0 0 4px #000}
+.open{color:#fff;border-bottom-color:#0006}
+.o-red{background:var(--red)}.o-blue{background:var(--blue)}.o-neutral{background:#7d7768}.o-black{background:#05080a}
+.flip{animation:flip .5s ease}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:rotateY(0)}}
+.armed{outline:4px solid var(--gold);transform:scale(1.05)}
+#side{display:flex;flex-direction:column;gap:10px}
+#side .panel{margin:0;display:flex;flex-direction:column;min-height:0}
+.scroll{overflow-y:auto;max-height:240px;font-size:.85rem;overflow-wrap:anywhere;margin:6px 0}
+.msg{padding:3px 0}.msg b.red,.h b.red{color:#ff8d84}.msg b.blue,.h b.blue{color:#79bdf0}
+.msg a{color:var(--mute);font-size:.75rem}
+.h{border-bottom:1px solid var(--line);padding:6px 0}
+.chip{display:inline-block;border-radius:8px;padding:0 7px;margin:2px}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,200%);background:var(--gold);color:#2a1d00;font-weight:600;padding:8px 16px;border-radius:14px;max-width:90vw;text-align:center;z-index:30;transition:transform .3s;visibility:hidden}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+#fab,#close{display:none}
+@media(min-width:900px){#game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}#side{position:sticky;top:10px}.card{aspect-ratio:8/5}}
+@media(max-width:899px){
+#side{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(320px,88vw);background:var(--bg);padding:12px;z-index:20;transform:translateX(110%);visibility:hidden;transition:.3s;overflow-y:auto;box-shadow:0 0 40px #000a}
+[dir=rtl] #side{transform:translateX(-110%)}
+#side.open-side{transform:none;visibility:visible}
+#side .panel{flex:none}
+#fab{display:block;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));inset-inline-end:16px;z-index:10;border-radius:30px}
+#close{display:block}
+}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo" dir="ltr">9ol<span>kalma</span></div><select id="lang" aria-label="Language"></select></header>
+  <div id="home" class="panel">
+    <div class="row"><input id="name" maxlength="16"></div>
+    <div class="row"><input id="code" maxlength="5" dir="ltr"><button id="bJoin" class="primary" data-t="join"></button></div>
+    <div class="row"><label data-t="roomLang" for="roomLang"></label><select id="roomLang"></select><button id="bHost" data-t="create"></button></div>
+    <div class="row"><button id="bSolo" data-t="solo"></button></div>
+  </div>
+  <div id="game" hidden>
+    <main>
+      <div class="panel row" id="roomBar"></div>
+      <div class="teams" id="teams"></div>
+      <div id="turn"></div>
+      <div id="board"></div>
+      <form class="panel row" id="clueForm" hidden><input id="cw" maxlength="20" autocomplete="off"><select id="cn" style="flex:0 0 auto"></select><button class="primary" data-t="send"></button></form>
+      <div class="row" id="actions" style="margin-bottom:10px"><button id="bPass" data-t="pass"></button><select id="size" aria-label="Grid" dir="ltr"><option value="5x5">5×5</option><option value="4x6">4×6</option><option value="5x4">5×4</option></select><button id="bStart" class="primary"></button></div>
+    </main>
+    <aside id="side">
+      <button id="close">✕</button>
+      <div class="panel"><b data-t="chat"></b><div class="scroll" id="chat" aria-live="polite"></div><form class="row" id="chatForm"><input id="ci" maxlength="140" autocomplete="off"><button data-t="send" style="flex:0 0 auto"></button></form></div>
+      <div class="panel"><b data-t="history"></b><div class="scroll" id="hist"></div></div>
+    </aside>
+    <button id="fab"></button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// الكلمات: English;العربية;الدارجة;Italiano;Français
+const RAW = `
+lion;أسد;سبع;leone;lion
+tiger;نمر;نمر;tigre;tigre
+elephant;فيل;فيل;elefante;éléphant
+giraffe;زرافة;زرافة;giraffa;girafe
+horse;حصان;عود;cavallo;cheval
+camel;جمل;جمل;cammello;chameau
+wolf;ذئب;ديب;lupo;loup
+fox;ثعلب;تعلب;volpe;renard
+rabbit;أرنب;قنية;coniglio;lapin
+monkey;قرد;قرد;scimmia;singe
+bear;دب;دب;orso;ours
+crocodile;تمساح;تمساح;coccodrillo;crocodile
+snake;ثعبان;حنش;serpente;serpent
+scorpion;عقرب;عقرب;scorpione;scorpion
+eagle;نسر;نسر;aquila;aigle
+pigeon;حمامة;حمامة;piccione;pigeon
+crow;غراب;غراب;corvo;corbeau
+parrot;ببغاء;ببغاء;pappagallo;perroquet
+peacock;طاووس;طاوس;pavone;paon
+penguin;بطريق;بطريق;pinguino;manchot
+whale;حوت;بالينة;balena;baleine
+shark;قرش;ريكان;squalo;requin
+dolphin;دلفين;دلفين;delfino;dauphin
+octopus;أخطبوط;روطال;polpo;pieuvre
+turtle;سلحفاة;فكرون;tartaruga;tortue
+frog;ضفدع;جرانة;rana;grenouille
+bee;نحلة;نحلة;ape;abeille
+ant;نملة;نملة;formica;fourmi
+butterfly;فراشة;فرططو;farfalla;papillon
+spider;عنكبوت;رتيلة;ragno;araignée
+sheep;خروف;حولي;pecora;mouton
+goat;ماعز;معزة;capra;chèvre
+cow;بقرة;بݣرة;mucca;vache
+rooster;ديك;فروج;gallo;coq
+donkey;حمار;حمار;asino;âne
+dog;كلب;كلب;cane;chien
+cat;قط;مش;gatto;chat
+mouse;فأر;فار;topo;souris
+fish;سمكة;حوتة;pesce;poisson
+sun;شمس;شمس;sole;soleil
+moon;قمر;ݣمر;luna;lune
+star;نجمة;نجمة;stella;étoile
+planet;كوكب;كوكب;pianeta;planète
+sky;سماء;سما;cielo;ciel
+cloud;سحابة;سحابة;nuvola;nuage
+rain;مطر;شتا;pioggia;pluie
+snow;ثلج;تلج;neve;neige
+lightning;برق;برق;fulmine;éclair
+wind;ريح;ريح;vento;vent
+sea;بحر;بحر;mare;mer
+river;نهر;واد;fiume;rivière
+lake;بحيرة;ضاية;lago;lac
+waterfall;شلال;شلال;cascata;cascade
+mountain;جبل;جبل;montagna;montagne
+desert;صحراء;صحرا;deserto;désert
+oasis;واحة;واحة;oasi;oasis
+forest;غابة;غابة;foresta;forêt
+island;جزيرة;جزيرة;isola;île
+beach;شاطئ;بلاية;spiaggia;plage
+wave;موجة;موجة;onda;vague
+sand;رمل;رملة;sabbia;sable
+rock;صخرة;حجرة;roccia;rocher
+cave;كهف;كاف;grotta;grotte
+volcano;بركان;بركان;vulcano;volcan
+fire;نار;عافية;fuoco;feu
+water;ماء;ما;acqua;eau
+shadow;ظل;خيال;ombra;ombre
+night;ليل;ليل;notte;nuit
+tree;شجرة;شجرة;albero;arbre
+leaf;ورقة;ورقة;foglia;feuille
+rose;وردة;وردة;rosa;rose
+palm;نخلة;نخلة;palma;palmier
+olive;زيتون;زيتون;oliva;olive
+date;تمر;تمر;dattero;datte
+apple;تفاحة;تفاحة;mela;pomme
+banana;موز;بنان;banana;banane
+orange;برتقال;ليمون;arancia;orange
+lemon;حامض;حامض;limone;citron
+grape;عنب;عنب;uva;raisin
+fig;تين;كرموس;fico;figue
+watermelon;بطيخ;دلاح;anguria;pastèque
+tomato;طماطم;مطيشة;pomodoro;tomate
+onion;بصل;بصلة;cipolla;oignon
+garlic;ثوم;تومة;aglio;ail
+carrot;جزرة;خيزو;carota;carotte
+potato;بطاطس;بطاطا;patata;patate
+pepper;فلفل;فلفلة;peperone;poivron
+wheat;قمح;قمح;grano;blé
+rice;أرز;روز;riso;riz
+bread;خبز;خبز;pane;pain
+honey;عسل;عسل;miele;miel
+milk;حليب;حليب;latte;lait
+cheese;جبن;فرماج;formaggio;fromage
+egg;بيضة;بيضة;uovo;œuf
+meat;لحم;لحم;carne;viande
+salt;ملح;ملحة;sale;sel
+sugar;سكر;سكار;zucchero;sucre
+oil;زيت;زيت;olio;huile
+coffee;قهوة;قهوة;caffè;café
+tea;شاي;أتاي;tè;thé
+juice;عصير;عصير;succo;jus
+cake;كعكة;ݣاطو;torta;gâteau
+couscous;كسكس;سكسو;cuscus;couscous
+tagine;طاجين;طجين;tajine;tajine
+soup;حساء;حريرة;zuppa;soupe
+mint;نعناع;نعناع;menta;menthe
+cumin;كمون;كامون;cumino;cumin
+saffron;زعفران;زعفران;zafferano;safran
+cinnamon;قرفة;قرفة;cannella;cannelle
+house;منزل;دار;casa;maison
+palace;قصر;قصر;palazzo;palais
+castle;قلعة;قصبة;castello;château
+tower;برج;برج;torre;tour
+bridge;جسر;قنطرة;ponte;pont
+wall;جدار;حيط;muro;mur
+door;باب;باب;porta;porte
+window;نافذة;شرجم;finestra;fenêtre
+stairs;درج;دروج;scale;escalier
+kitchen;مطبخ;كوزينة;cucina;cuisine
+garden;حديقة;جردة;giardino;jardin
+school;مدرسة;مدرسة;scuola;école
+library;مكتبة;خزانة;biblioteca;bibliothèque
+hospital;مستشفى;سبيطار;ospedale;hôpital
+pharmacy;صيدلية;فرمسيان;farmacia;pharmacie
+mosque;مسجد;جامع;moschea;mosquée
+market;سوق;سوق;mercato;marché
+shop;متجر;حانوت;negozio;magasin
+restaurant;مطعم;ريسطورة;ristorante;restaurant
+hotel;فندق;أوطيل;albergo;hôtel
+airport;مطار;مطار;aeroporto;aéroport
+port;ميناء;مرسى;porto;port
+station;محطة;لاݣار;stazione;gare
+stadium;ملعب;تيران;stadio;stade
+cinema;سينما;سينما;cinema;cinéma
+museum;متحف;متحف;museo;musée
+factory;مصنع;معمل;fabbrica;usine
+farm;مزرعة;فيرمة;fattoria;ferme
+prison;سجن;حبس;prigione;prison
+court;محكمة;محكمة;tribunale;tribunal
+bank;بنك;بانكة;banca;banque
+tent;خيمة;قيطون;tenda;tente
+car;سيارة;طوموبيل;automobile;voiture
+train;قطار;تران;treno;train
+plane;طائرة;طيارة;aereo;avion
+ship;سفينة;بابور;nave;navire
+boat;قارب;فلوكة;barca;barque
+bicycle;دراجة;بيكالا;bicicletta;vélo
+bus;حافلة;طوبيس;autobus;bus
+truck;شاحنة;كاميو;camion;camion
+rocket;صاروخ;صاروخ;razzo;fusée
+wheel;عجلة;رويضة;ruota;roue
+road;طريق;طريق;strada;route
+tunnel;نفق;نفق;galleria;tunnel
+pen;قلم;ستيلو;penna;stylo
+book;كتاب;كتاب;libro;livre
+scissors;مقص;مقص;forbici;ciseaux
+bag;حقيبة;صاك;borsa;sac
+clock;ساعة;مݣانة;orologio;horloge
+key;مفتاح;ساروت;chiave;clé
+lock;قفل;قفل;lucchetto;cadenas
+mirror;مرآة;مراية;specchio;miroir
+comb;مشط;مشطة;pettine;peigne
+soap;صابون;صابون;sapone;savon
+towel;منشفة;فوطة;asciugamano;serviette
+pillow;وسادة;مخدة;cuscino;oreiller
+bed;سرير;ناموسية;letto;lit
+chair;كرسي;كرسي;sedia;chaise
+table;طاولة;طبلة;tavolo;table
+lamp;مصباح;بولة;lampada;lampe
+candle;شمعة;شمعة;candela;bougie
+phone;هاتف;تيليفون;telefono;téléphone
+computer;حاسوب;بيسي;computer;ordinateur
+camera;كاميرا;مصورة;fotocamera;caméra
+television;تلفاز;تلفازة;televisione;télévision
+fridge;ثلاجة;تلاجة;frigorifero;réfrigérateur
+oven;فرن;فران;forno;four
+needle;إبرة;يبرة;ago;aiguille
+rope;حبل;قنبة;corda;corde
+ladder;سلم;سلوم;scaletta;échelle
+hammer;مطرقة;مطرقة;martello;marteau
+nail;مسمار;مسمار;chiodo;clou
+knife;سكين;موس;coltello;couteau
+spoon;ملعقة;معلقة;cucchiaio;cuillère
+fork;شوكة;فرشيطة;forchetta;fourchette
+plate;صحن;طبسيل;piatto;assiette
+glass;كأس;كاس;bicchiere;verre
+bucket;دلو;سطل;secchio;seau
+umbrella;مظلة;مضل;ombrello;parapluie
+glasses;نظارات;نضاضر;occhiali;lunettes
+ring;خاتم;خاتم;anello;bague
+necklace;قلادة;سنسلة;collana;collier
+crown;تاج;تاج;corona;couronne
+shirt;قميص;قاميجة;camicia;chemise
+trousers;سروال;سروال;pantaloni;pantalon
+shoe;حذاء;صباط;scarpa;chaussure
+hat;قبعة;طربوش;cappello;chapeau
+coat;معطف;كبوط;cappotto;manteau
+belt;حزام;سمطة;cintura;ceinture
+glove;قفاز;ݣوانط;guanto;gant
+djellaba;جلباب;جلابة;djellaba;djellaba
+slipper;خف;بلغة;babbuccia;babouche
+kaftan;قفطان;قفطان;caffettano;caftan
+head;رأس;راس;testa;tête
+eye;عين;عين;occhio;œil
+ear;أذن;ودن;orecchio;oreille
+nose;أنف;نيف;naso;nez
+mouth;فم;فم;bocca;bouche
+tooth;سن;سنة;dente;dent
+hand;يد;يد;mano;main
+foot;قدم;رجل;piede;pied
+heart;قلب;قلب;cuore;cœur
+blood;دم;دم;sangue;sang
+bone;عظم;عضم;osso;os
+beard;لحية;لحية;barba;barbe
+doctor;طبيب;طبيب;medico;médecin
+teacher;معلم;أستاذ;insegnante;professeur
+engineer;مهندس;مهندس;ingegnere;ingénieur
+lawyer;محامي;أفوكا;avvocato;avocat
+judge;قاضي;قاضي;giudice;juge
+police;شرطي;بوليسي;poliziotto;policier
+soldier;جندي;عسكري;soldato;soldat
+pilot;طيار;طيار;pilota;pilote
+farmer;فلاح;فلاح;contadino;fermier
+fisherman;صياد;حوات;pescatore;pêcheur
+carpenter;نجار;نجار;falegname;menuisier
+blacksmith;حداد;حداد;fabbro;forgeron
+baker;خباز;خباز;fornaio;boulanger
+barber;حلاق;حجام;barbiere;coiffeur
+painter;رسام;رسام;pittore;peintre
+poet;شاعر;شاعر;poeta;poète
+singer;مغني;مغني;cantante;chanteur
+thief;لص;شفار;ladro;voleur
+king;ملك;ملك;re;roi
+queen;ملكة;ملكة;regina;reine
+wizard;ساحر;سحار;mago;magicien
+pirate;قرصان;قرصان;pirata;pirate
+ball;كرة;كورة;palla;ballon
+goal;هدف;بيت;gol;but
+net;شبكة;شبكة;rete;filet
+race;سباق;سباق;gara;course
+chess;شطرنج;ضاما;scacchi;échecs
+cup;كأس البطولة;الكاس;coppa;coupe
+sword;سيف;سيف;spada;épée
+shield;درع;درقة;scudo;bouclier
+arrow;سهم;سهم;freccia;flèche
+army;جيش;عسكر;esercito;armée
+flag;علم;راية;bandiera;drapeau
+map;خريطة;خريطة;mappa;carte
+compass;بوصلة;بوصلة;bussola;boussole
+treasure;كنز;كنز;tesoro;trésor
+gold;ذهب;دهب;oro;or
+silver;فضة;نقرة;argento;argent
+iron;حديد;حديد;ferro;fer
+diamond;ألماس;ديامة;diamante;diamant
+money;مال;فلوس;soldi;monnaie
+dream;حلم;منامة;sogno;rêve
+sleep;نوم;نعاس;sonno;sommeil
+laugh;ضحك;ضحك;risata;rire
+tear;دمعة;دمعة;lacrima;larme
+secret;سر;سر;segreto;secret
+luck;حظ;زهر;fortuna;chance
+time;وقت;وقت;tempo;temps
+voice;صوت;صوت;voce;voix
+number;رقم;نمرة;numero;nombre
+story;قصة;حجاية;storia;histoire
+wedding;زفاف;عرس;matrimonio;mariage
+gift;هدية;كادو;regalo;cadeau
+letter;رسالة;برية;lettera;lettre
+picture;صورة;تصويرة;foto;photo
+color;لون;لون;colore;couleur
+music;موسيقى;موسيقى;musica;musique
+drum;طبل;طبل;tamburo;tambour
+tambourine;دف;بندير;tamburello;tambourin
+war;حرب;حرب;guerra;guerre
+peace;سلام;سلام;pace;paix
+`;
+const LANGS = {en:'English', ar:'العربية', ma:'الدارجة', it:'Italiano', fr:'Français'};
+const L = Object.keys(LANGS);
+const WORDS = RAW.trim().split('\n').map(l => l.split(';'));
+
+// ===== ترجمة الواجهة (بنفس ترتيب L) =====
+const T = {
+name:['Your name','اسمك','سميتك','Il tuo nome','Ton nom'],
+codePh:['Room code','رمز الغرفة','كود الغرفة','Codice stanza','Code du salon'],
+join:['Join','دخول','دخل','Entra','Rejoindre'],
+roomLang:['Room language','لغة الغرفة','لغة الغرفة','Lingua della stanza','Langue du salon'],
+create:['Create room','إنشاء غرفة','صاوب غرفة','Crea stanza','Créer un salon'],
+solo:['Try it alone','تجربة وحدي','جرب بوحدك','Prova da solo','Essayer seul'],
+send:['Send','إرسال','صيفط','Invia','Envoyer'],
+pass:['End turn','إنهاء الدور','سالي الدور','Fine turno','Finir le tour'],
+start:['Start game','ابدأ اللعب','بدا اللعب','Inizia','Commencer'],
+again:['New round','جولة جديدة','جولة جديدة','Nuova partita','Nouvelle partie'],
+chat:['Chat','الدردشة','الشات','Chat','Discussion'],
+history:['History','السجل','الأرشيف','Cronologia','Historique'],
+red:['Red','الأحمر','الحمر','Rossi','Rouges'],
+blue:['Blue','الأزرق','الزرق','Blu','Bleus'],
+leader:['Leader','قائد','الشاف','Capo','Chef'],
+guesser:['Guesser','مخمّن','المخمن','Indovino','Devineur'],
+turn:['Turn','دور','الدور','Turno','Tour'],
+waitClue:['waiting for the clue','ننتظر التلميح','كنتسناو التلميح','in attesa dell’indizio','en attente de l’indice'],
+wins:['wins','فاز','ربحو','vincono','gagnent'],
+waitHost:['Waiting for the host','ننتظر المضيف','كنتسناو مول الغرفة','In attesa dell’host','En attente de l’hôte'],
+invite:['Copy invite link','نسخ رابط الدعوة','كوبي ليان','Copia invito','Copier le lien'],
+copied:['Copied','تم النسخ','تكوبا','Copiato','Copié'],
+translate:['translate','ترجمة','ترجم','traduci','traduire'],
+clue:['One-word clue','تلميح من كلمة واحدة','تلميح من كلمة وحدة','Indizio (una parola)','Indice en un mot'],
+message:['Message','رسالة','ميساج','Messaggio','Message'],
+confirm:['Tap again to confirm','اضغط مرة أخرى للتأكيد','ورك مرة خرى باش تأكد','Tocca ancora per confermare','Touchez encore pour confirmer'],
+round:['Round','الجولة','الطرح','Partita','Manche'],
+away:['away','غائب','غايب','assente','absent'],
+eName:['Name needs 2 characters or more','الاسم حرفان على الأقل','السمية خاصها جوج حروف على الأقل','Nome: almeno 2 caratteri','Nom : 2 caractères minimum'],
+eTaken:['That name is taken','الاسم مستعمل','هاد السمية ديجا كاينة','Nome già usato','Nom déjà pris'],
+eShort:['The clue needs 2 letters or more','التلميح حرفان على الأقل','التلميح خاصو جوج حروف على الأقل','Almeno 2 lettere','2 lettres minimum'],
+eOne:['One word only, letters only','كلمة واحدة بحروف فقط','كلمة وحدة وغير الحروف','Una sola parola, solo lettere','Un seul mot, lettres seulement'],
+eBoard:['Too close to a word on the board','الكلمة موجودة في اللوحة أو قريبة جداً منها','الكلمة كاينة فالطابلو ولا قريبة ليها بزاف','Troppo simile a una parola in tavola','Trop proche d’un mot du plateau'],
+eUsed:['That clue was already used','هذا التلميح استُعمل','هاد التلميح ديجا تقال','Indizio già usato','Indice déjà utilisé'],
+eNum:['Number is higher than your remaining cards','العدد أكبر من بطاقاتكم المتبقية','العدد كتر من الكوارط لي بقاو','Numero troppo alto','Nombre trop élevé'],
+eTeams:['Each team needs a leader and a guesser','كل فريق يحتاج قائداً ومخمناً','كل فرقة خاصها شاف ومخمن','Ogni squadra: un capo e un indovino','Chaque équipe : un chef et un devineur'],
+eLeader:['This team already has a leader','للفريق قائد بالفعل','الفرقة عندها شاف','Questa squadra ha già un capo','Cette équipe a déjà un chef'],
+eSeen:['You saw the colors, stay leader this round','رأيت الألوان، ابقَ قائداً هذه الجولة','شفتي الألوان، بقا شاف هاد الطرح','Hai visto i colori: resta capo','Vous avez vu les couleurs : restez chef'],
+eSpyChat:['Leaders cannot chat during a round','القائد لا يكتب أثناء الجولة','الشاف ما كيهضرش وسط الطرح','I capi non scrivono durante la partita','Les chefs ne discutent pas pendant la manche'],
+eNoRoom:['Room not found','الغرفة غير موجودة','الغرفة ما كايناش','Stanza non trovata','Salon introuvable'],
+eNet:['Connection problem. Reload or try another network.','مشكلة اتصال. أعد التحميل أو غيّر الشبكة.','كاين مشكل فالكونيكسيون. عاود شارجي ولا بدل الريزو.','Problema di rete. Ricarica o cambia rete.','Problème réseau. Rechargez ou changez de réseau.'],
+connecting:['Connecting…','جاري الاتصال…','كنكونيكطيو…','Connessione…','Connexion…']
+};
+
+// الأعمدة، عدد بطاقات الفريق البادئ، الآخر، المحايدة (+ بطاقة سوداء واحدة)
+const SIZES = {'5x5':[5,9,8,7], '4x6':[4,9,8,6], '5x4':[5,8,7,4]};
+const PREFIX='9olkalma-';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const rand = n => { const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; };
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=rand(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const mem = {
+  get(k){ try{ return sessionStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ sessionStorage.setItem(k,v) }catch(e){} }
+};
+const myId = mem.get('pid') || Date.now()+'-'+rand(1e9);
+mem.set('pid', myId);
+
+let lang = mem.get('lang') || 'en', picked = !!mem.get('lang');
+const t = k => T[k][L.indexOf(lang)];
+const word = id => WORDS[id][L.indexOf(lang)];
+
+// توحيد الكلمات قبل المقارنة: الحركات، الهمزات، التاء المربوطة، "ال" التعريف
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\p{M}ـ]/gu,'')
+  .replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ݣ|ڭ/g,'ك').replace(/œ/g,'oe').trim().replace(/^ال(?=..)/,'');
+function tooClose(clue, ids){
+  const c = norm(clue);
+  return ids.some(id => WORDS[id].some(v => v.split(' ').some(part => {
+    const w = norm(part);
+    return w===c || (Math.min(w.length,c.length)>=4 && (w.includes(c)||c.includes(w))) || c===w+'s' || w===c+'s';
+  })));
+}
+
+let peer, hostConn, isHost=false, solo=false, soloRole='spy', room='', view=null, G=null;
+let armed=null, seenOpen=new Set(), seenChat=0, unread=0;
+const conns = {};
+
+// ===== منطق المضيف =====
+const fresh = () => ({size:'5x5', players:{}, lang, used:[], cards:null, turn:'red', clue:null, left:0, guessed:0, winner:null, round:0, hist:[], chat:[], chatN:0, clues:[]});
+const list = () => Object.values(G.players);
+const remaining = team => G.cards ? G.cards.filter(c=>c.k===team && !c.open).length : 0;
+
+function newRound(){
+  const [, a, b, c] = SIZES[G.size], total = a+b+c+1;
+  let free = WORDS.map((_,i)=>i).filter(i => !G.used.includes(i));
+  if (free.length<total){ G.used=[]; free=WORDS.map((_,i)=>i); }
+  const ids = shuffle(free).slice(0,total);
+  G.used.push(...ids);
+  const first = rand(2)?'red':'blue', second = first==='red'?'blue':'red';
+  const keys = shuffle([...Array(a).fill(first), ...Array(b).fill(second), ...Array(c).fill('neutral'), 'black']);
+  G.cards = ids.map((id,i) => ({id, k:keys[i], open:false}));
+  G.turn=first; G.clue=null; G.winner=null; G.clues=[]; G.round++;
+  list().forEach(p => p.saw = p.role==='spy');
+}
+function endTurn(){ G.turn = G.turn==='red'?'blue':'red'; G.clue=null; }
+function fail(pid, key){
+  if (pid===myId) toast(t(key));
+  else if (conns[pid]) conns[pid].send({err:key});
+}
+
+function act(pid, m){
+  if (m.t==='join'){
+    let p = G.players[pid];
+    if (!p){
+      const name = String(m.name).trim().slice(0,16);
+      if (name.length<2) return fail(pid,'eName');
+      if (list().some(x => norm(x.name)===norm(name))) return fail(pid,'eTaken');
+      const count = team => list().filter(x=>x.team===team).length;
+      p = G.players[pid] = {name, team:count('red')<=count('blue')?'red':'blue', role:'guess', saw:false};
+    }
+    p.on = true;
+    return broadcast();
+  }
+  const p = G.players[pid];
+  if (!p) return;
+  const live = G.cards && !G.winner;
+
+  if (m.t==='seat' && ['red','blue'].includes(m.team) && ['spy','guess'].includes(m.role)){
+    if (live && p.saw && m.role==='guess') return fail(pid,'eSeen');
+    if (m.role==='spy' && list().some(x => x!==p && x.on && x.team===m.team && x.role==='spy')) return fail(pid,'eLeader');
+    p.team=m.team; p.role=m.role;
+    if (live && m.role==='spy') p.saw=true;
+  }
+  if (m.t==='start' && pid===myId){
+    const has = (team,role) => list().some(x => x.on && x.team===team && x.role===role);
+    if (!solo && !['red','blue'].every(x => has(x,'spy') && has(x,'guess'))) return fail(pid,'eTeams');
+    G.size = SIZES[m.size] ? m.size : '5x5';
+    newRound();
+  }
+  if (m.t==='chat'){
+    const text = String(m.text).trim().slice(0,140);
+    if (!text) return;
+    if (!solo && live && p.role==='spy') return fail(pid,'eSpyChat');
+    G.chat.push({n:++G.chatN, name:p.name, team:p.team, text});
+    G.chat = G.chat.slice(-60);
+  }
+  if (m.t==='clue' && live && !G.clue && p.role==='spy' && p.team===G.turn){
+    const w = String(m.word).trim().slice(0,20), n = Number(m.n);
+    if ([...w].length<2) return fail(pid,'eShort');
+    if (!/^[\p{L}\p{M}]+$/u.test(w) || new Set(norm(w)).size<2) return fail(pid,'eOne');
+    if (tooClose(w, G.cards.filter(c=>!c.open).map(c=>c.id))) return fail(pid,'eBoard');
+    if (G.clues.includes(norm(w))) return fail(pid,'eUsed');
+    if (!Number.isInteger(n) || n<0 || n>remaining(p.team)) return fail(pid,'eNum');
+    G.clue={word:w, n}; G.clues.push(norm(w)); G.left = n===0?99:n+1; G.guessed=0;
+    G.hist.push({r:G.round, team:p.team, by:p.name, word:w, n, picks:[]});
+    G.hist = G.hist.slice(-60);
+  }
+  const mine = live && G.clue && p.role==='guess' && p.team===G.turn;
+  if (m.t==='pick' && mine){
+    const c = G.cards[m.i];
+    if (!c || c.open) return;
+    c.open=true; G.guessed++; G.left--;
+    G.hist[G.hist.length-1].picks.push({id:c.id, k:c.k, by:p.name});
+    if (c.k==='black') G.winner = G.turn==='red'?'blue':'red';
+    else if (!remaining('red')) G.winner='red';
+    else if (!remaining('blue')) G.winner='blue';
+    else if (c.k!==G.turn || G.left<=0) endTurn();
+  }
+  if (m.t==='pass' && mine && G.guessed>0) endTurn();
+  broadcast();
+}
+
+// كل لاعب يستلم ما يحق له رؤيته فقط
+function viewFor(pid){
+  const me = G.players[pid];
+  const all = me && (me.role==='spy' || G.winner);
+  return {
+    me, size:G.size||'5x5', lang:G.lang, turn:G.turn, clue:G.clue, winner:G.winner, guessed:G.guessed, round:G.round,
+    total:{red:remaining('red'), blue:remaining('blue')},
+    players:list().map(p => ({name:p.name, team:p.team, role:p.role, on:p.on})),
+    cards:G.cards && G.cards.map(c => ({id:c.id, open:c.open, k:(c.open||all)?c.k:null})),
+    hist:G.hist, chat:G.chat
+  };
+}
+function broadcast(){
+  if (solo){ const p=G.players[myId]; p.team=G.turn; p.role=soloRole; }
+  else mem.set('game-'+room, JSON.stringify(G));
+  for (const [pid,c] of Object.entries(conns)) if (c.open && G.players[pid]) c.send({view:viewFor(pid)});
+  receive(viewFor(myId));
+}
+function send(m){
+  if (isHost) act(myId, m);
+  else if (hostConn && hostConn.open) hostConn.send({...m, pid:myId});
+}
+function receive(v){
+  view=v;
+  if (!v.me) return;
+  if (!picked && lang!==v.lang){ lang=v.lang; applyLang(); }
+  render();
+}
+
+// ===== الاتصال =====
+let toastTimer;
+function toast(text){
+  $('toast').textContent=text; $('toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'), 2800);
+}
+function host(name, code){
+  isHost=true;
+  room = code || Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[rand(31)]).join('');
+  toast(t('connecting'));
+  peer = new Peer(PREFIX+room);
+  peer.on('open', () => {
+    const saved = mem.get('game-'+room);
+    G = saved ? JSON.parse(saved) : fresh();
+    list().forEach(p => p.on=false);
+    mem.set('host', room);
+    history.replaceState(null,'','?room='+room);
+    act(myId, {t:'join', name});
+  });
+  peer.on('connection', c => {
+    let pid=null;
+    c.on('data', m => {
+      if (m.t==='join' && m.pid!==myId){ pid=m.pid; conns[pid]=c; }
+      if (pid) act(pid, m);
+    });
+    c.on('close', () => { if(pid && conns[pid]===c && G.players[pid]){ G.players[pid].on=false; broadcast(); } });
+  });
+  peer.on('error', e => {
+    if (e.type==='unavailable-id'){ peer.destroy(); setTimeout(()=>host(name, room), 3000); }
+    else toast(t('eNet'));
+  });
+  peer.on('disconnected', () => { if(!peer.destroyed) peer.reconnect(); });
+}
+function join(name, code){
+  room=code;
+  toast(t('connecting'));
+  peer = new Peer();
+  const retry = key => { toast(t(key)); $('bJoin').disabled=false; peer.destroy(); };
+  peer.on('open', () => {
+    hostConn = peer.connect(PREFIX+room, {reliable:true});
+    const timer = setTimeout(()=>retry('eNet'), 12000);
+    hostConn.on('open', () => { clearTimeout(timer); hostConn.send({t:'join', name, pid:myId}); });
+    hostConn.on('data', d => {
+      if (d.view){ mem.set('joined', room); history.replaceState(null,'','?room='+room); receive(d.view); }
+      else if (d.err){ view && view.me ? toast(t(d.err)) : retry(d.err); }
+    });
+    hostConn.on('close', () => { if(view) toast(t('eNet')); });
+  });
+  peer.on('error', e => retry(e.type==='peer-unavailable'?'eNoRoom':'eNet'));
+}
+function practice(){
+  solo=isHost=true; G=fresh();
+  act(myId, {t:'join', name:'9olkalma'});
+  act(myId, {t:'start'});
+}
+
+// ===== الواجهة =====
+function applyLang(){
+  document.documentElement.lang = lang==='ma'?'ar':lang;
+  document.documentElement.dir = lang==='ar'||lang==='ma' ? 'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent=t(e.dataset.t));
+  $('name').placeholder=t('name'); $('code').placeholder=t('codePh');
+  $('cw').placeholder=t('clue'); $('ci').placeholder=t('message');
+  $('lang').value=lang;
+}
+const trLink = text => `<a target="_blank" rel="noopener" href="https://translate.google.com/?sl=auto&tl=${lang==='ma'?'ar':lang}&text=${encodeURIComponent(text)}">${t('translate')}</a>`;
+// إن كان التلميح من قاموس اللعبة نترجمه بدقة
+function clueHtml(w){
+  const hit = WORDS.find(row => row.some(v => norm(v)===norm(w)));
+  const tr = hit && norm(hit[L.indexOf(lang)])!==norm(w) ? ` (${esc(hit[L.indexOf(lang)])})` : '';
+  return `<bdi>${esc(w)}</bdi>${tr}`;
+}
+
+function render(){
+  const v=view, me=v.me;
+  $('home').hidden=true; $('game').hidden=false;
+  const live = v.cards && !v.winner, myTurn = live && v.turn===me.team;
+
+  $('roomBar').hidden = solo;
+  $('roomBar').innerHTML = solo ? '' : `<span style="align-self:center"><bdi>${esc(room)}</bdi></span><button id="bCopy">🔗 ${t('invite')}</button>`;
+  if (!solo) $('bCopy').onclick = () => {
+    const url = location.origin+location.pathname+'?room='+room;
+    Promise.resolve().then(()=>navigator.clipboard.writeText(url)).then(()=>toast(t('copied')), ()=>toast(url));
+  };
+
+  $('teams').innerHTML = ['red','blue'].map(team => `<div class="team ${team}">
+    <h3><span>${t(team)}</span><b class="num">${v.cards?v.total[team]:''}</b></h3>
+    <ul>${v.players.filter(p=>p.team===team).map(p=>`<li>${p.role==='spy'?'👑':'🔎'} <bdi>${esc(p.name)}</bdi>${p.on?'':` (${t('away')})`}</li>`).join('')}</ul>
+    ${solo?'':`<button data-seat="${team},guess">${t('guesser')}</button> <button data-seat="${team},spy">${t('leader')}</button>`}</div>`).join('')
+    + (solo?`<button id="bSwap" style="grid-column:1/-1">⇄ ${soloRole==='spy'?t('guesser'):t('leader')}</button>`:'');
+  document.querySelectorAll('[data-seat]').forEach(b => b.onclick=()=>{ const [team,role]=b.dataset.seat.split(','); send({t:'seat',team,role}); });
+  if (solo) $('bSwap').onclick = () => { soloRole=soloRole==='spy'?'guess':'spy'; broadcast(); };
+
+  $('turn').innerHTML = !v.cards ? (isHost?'':`<div class="turn">${t('waitHost')}</div>`)
+    : v.winner ? `<div class="turn ${v.winner}">🏆 ${t(v.winner)} ${t('wins')}</div>`
+    : `<div class="turn ${v.turn}">${t('turn')}: ${t(v.turn)} · ${v.clue ? `${clueHtml(v.clue.word)} · ${v.clue.n||'∞'} ${trLink(v.clue.word)}` : t('waitClue')}</div>`;
+
+  $('board').style.gridTemplateColumns = `repeat(${SIZES[v.size][0]},minmax(0,1fr))`;
+  $('size').hidden = !isHost;
+  const nowOpen = new Set();
+  $('board').innerHTML = (v.cards||[]).map((c,i) => {
+    const key=v.round+':'+i; if(c.open) nowOpen.add(key);
+    const cls = (c.open?`open o-${c.k}`: c.k?`k-${c.k}`:'') + (c.open&&!seenOpen.has(key)?' flip':'') + (word(c.id).length>8?' long':'');
+    const can = myTurn && v.clue && me.role==='guess' && !c.open;
+    return `<button class="card ${cls}" data-i="${i}" ${can?'':'disabled'}>${esc(word(c.id))}</button>`;
+  }).join('');
+  seenOpen = nowOpen;
+  document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const key=v.round+':'+b.dataset.i;
+    if (armed!==key){
+      document.querySelectorAll('.armed').forEach(x=>x.classList.remove('armed'));
+      armed=key; b.classList.add('armed'); return toast(t('confirm'));
+    }
+    armed=null; send({t:'pick', i:+b.dataset.i});
+  });
+
+  const giving = myTurn && me.role==='spy' && !v.clue;
+  if (giving && $('clueForm').hidden) $('cw').value='';
+  $('clueForm').hidden = !giving;
+  if (giving){
+    const old=$('cn').value, max=v.total[me.team];
+    $('cn').innerHTML = Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')+'<option value="0">∞</option>';
+    if (old!=='' && +old<=max) $('cn').value=old;
+  }
+  $('bPass').hidden = !(myTurn && v.clue && me.role==='guess' && v.guessed);
+  $('bStart').hidden = !isHost;
+  $('bStart').textContent = v.cards ? t('again') : t('start');
+
+  $('chat').innerHTML = v.chat.map(m=>`<div class="msg"><b class="${m.team}"><bdi>${esc(m.name)}</bdi>:</b> <bdi>${esc(m.text)}</bdi> ${trLink(m.text)}</div>`).join('');
+  const last = v.chat.length ? v.chat[v.chat.length-1].n : 0;
+  if (last>seenChat){ $('chat').scrollTop=$('chat').scrollHeight; if(!$('side').classList.contains('open-side')) unread+=last-seenChat; seenChat=last; }
+  $('fab').textContent = '💬'+(unread?' '+unread:'');
+
+  $('hist').innerHTML = v.hist.slice().reverse().map(h=>`<div class="h">${t('round')} ${h.r} · <b class="${h.team}">${t(h.team)}</b> · 👑 <bdi>${esc(h.by)}</bdi>: <b>${clueHtml(h.word)}</b> (${h.n||'∞'})<br>
+    ${h.picks.map(p=>`<span class="chip o-${p.k}" title="${esc(p.by)}">${esc(word(p.id))} · <bdi>${esc(p.by)}</bdi></span>`).join('')}</div>`).join('');
+}
+
+for (const s of [$('lang'), $('roomLang')]) s.innerHTML = L.map(k=>`<option value="${k}">${LANGS[k]}</option>`).join('');
+$('roomLang').value=lang;
+$('lang').onchange = e => { lang=e.target.value; picked=true; mem.set('lang',lang); $('roomLang').value=lang; applyLang(); if(view) render(); };
+$('clueForm').onsubmit = e => { e.preventDefault(); send({t:'clue', word:$('cw').value, n:+$('cn').value}); };
+$('chatForm').onsubmit = e => { e.preventDefault(); send({t:'chat', text:$('ci').value}); $('ci').value=''; };
+$('bPass').onclick = () => send({t:'pass'});
+$('bStart').onclick = () => {
+  if (view.cards && !view.winner && armed!=='new'){ armed='new'; return toast(t('confirm')); }
+  armed=null; if(solo) soloRole='spy'; send({t:'start', size:$('size').value});
+};
+$('fab').onclick = () => { $('side').classList.add('open-side'); unread=0; $('fab').textContent='💬'; };
+$('close').onclick = () => $('side').classList.remove('open-side');
+const getName = () => { const n=$('name').value.trim(); if([...n].length<2){ toast(t('eName')); return ''; } mem.set('name',n); return n; };
+const ready = () => { if(typeof Peer==='undefined'){ toast(t('eNet')); return false; } return true; };
+$('bHost').onclick = () => { const n=getName(); if(!n||!ready()) return; lang=$('roomLang').value; picked=true; mem.set('lang',lang); applyLang(); $('bHost').disabled=true; host(n); };
+$('bJoin').onclick = () => { const n=getName(), c=$('code').value.trim().toUpperCase(); if(!n||!c||!ready()) return; $('bJoin').disabled=true; join(n,c); };
+$('bSolo').onclick = practice;
+
+applyLang();
+const urlRoom = new URLSearchParams(location.search).get('room');
+if (urlRoom){
+  $('code').value=urlRoom; $('name').value=mem.get('name')||'';
+  if (mem.get('name') && ready()){
+    if (mem.get('host')===urlRoom) host(mem.get('name'), urlRoom);
+    else if (mem.get('joined')===urlRoom) join(mem.get('name'), urlRoom);
+  }
+}
+</script>
+</body>
+</html>
